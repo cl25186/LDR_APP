@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Alert, FlatList, Image, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
@@ -29,12 +29,7 @@ export function WallScreen() {
   const activePersona = useAppStore((s) => s.activePersona);
   const profiles = useAppStore((s) => s.profiles);
   const wallPosts = useAppStore((s) => s.wallPosts);
-  const wallReactions = useAppStore((s) => s.wallReactions);
-  const wallReplies = useAppStore((s) => s.wallReplies);
   const addWallPost = useAppStore((s) => s.addWallPost);
-  const deleteWallPost = useAppStore((s) => s.deleteWallPost);
-  const toggleReaction = useAppStore((s) => s.toggleReaction);
-  const addReply = useAppStore((s) => s.addReply);
 
   const me = profiles.find((p) => p.id === 'me');
   const zone = me?.timeZone ?? 'America/New_York';
@@ -64,7 +59,7 @@ export function WallScreen() {
     return result.canceled ? undefined : result.assets[0].uri;
   };
 
-  const submitPost = async () => {
+  const submitPost = () => {
     if (!text.trim()) {
       Alert.alert('Say something', 'Write a little note about your day first.');
       return;

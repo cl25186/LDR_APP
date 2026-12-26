@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import { Alert, Modal, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -25,7 +25,6 @@ import {
 type Segment = 'schedule' | 'availability' | 'flights';
 
 export function PlanScreen() {
-  const { colors } = useTheme();
   const [segment, setSegment] = useState<Segment>('schedule');
 
   return (

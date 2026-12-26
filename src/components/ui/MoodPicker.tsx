@@ -1,4 +1,3 @@
-import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { MoodEmoji, MOOD_EMOJIS } from '../../domain/models';
 import { useTheme } from '../../theme/useTheme';

@@ -1,8 +1,9 @@
-import React, { useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
+import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
 import { Screen } from '../../components/ui/Screen';
 import { Card } from '../../components/ui/Card';
 import { PersonaSwitcher } from '../../components/ui/PersonaSwitcher';
@@ -13,15 +14,22 @@ import { TextField } from '../../components/ui/TextField';
 import { useAppStore } from '../../store/useAppStore';
 import { useTheme } from '../../theme/useTheme';
 import { radius, spacing, type } from '../../theme/tokens';
-import { AffectionKind, AFFECTIONS } from '../../domain/models';
+import { AFFECTIONS } from '../../domain/models';
 import { clock, countdownTo, friendlyDate, isProbablyAsleep, shortZone } from '../../services/time';
+
+type RootTabParamList = {
+  Home: undefined;
+  Wall: undefined;
+  Map: undefined;
+  Plan: undefined;
+  Us: undefined;
+};
 
 export function HomeScreen() {
   const { colors } = useTheme();
-  const navigation = useNavigation<any>();
+  const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
   const nowIso = new Date().toISOString();
 
-  const activePersona = useAppStore((s) => s.activePersona);
   const profiles = useAppStore((s) => s.profiles);
   const connections = useAppStore((s) => s.connections);
   const presences = useAppStore((s) => s.presences);

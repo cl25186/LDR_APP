@@ -2,7 +2,6 @@ import React, { useEffect, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import MapView, { Marker, Polyline } from 'react-native-maps';
 import * as Location from 'expo-location';
-import { Ionicons } from '@expo/vector-icons';
 import { Screen } from '../../components/ui/Screen';
 import { Card } from '../../components/ui/Card';
 import { PersonaSwitcher } from '../../components/ui/PersonaSwitcher';
@@ -194,7 +193,6 @@ function TimeRow({ name, time, zone }: { name: string; time: string; zone: strin
 }
 
 function Toggle({ value, onChange }: { value: boolean; onChange: (v: boolean) => void }) {
-  const { colors } = useTheme();
   return (
     <Text onPress={() => onChange(!value)} style={{ fontSize: 28 }}>
       {value ? '🟢' : '⚪'}
