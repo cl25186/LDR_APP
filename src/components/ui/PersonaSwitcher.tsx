@@ -1,4 +1,4 @@
-import { Pressable, StyleSheet, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Text, View } from 'react-native';
 import { PersonaId } from '../../domain/models';
 import { useAppStore } from '../../store/useAppStore';
 import { useTheme } from '../../theme/useTheme';
@@ -11,6 +11,8 @@ export function PersonaSwitcher() {
   const profiles = useAppStore((s) => s.profiles);
   const me = profiles.find((p) => p.id === 'me');
   const partner = profiles.find((p) => p.id === 'partner');
+
+  if (Platform.OS === 'web') return null; // desktop header has ViewingAsToggle
 
   const options: { id: PersonaId; label: string }[] = [
     { id: 'me', label: me?.name ?? 'Me' },

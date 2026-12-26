@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { Alert, Image, Modal, Pressable, ScrollView, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as ImagePicker from 'expo-image-picker';
 import * as Haptics from 'expo-haptics';
 import { Ionicons } from '@expo/vector-icons';
@@ -20,36 +20,51 @@ import { VoiceNotesModal } from './VoiceNotesModal';
 type HubModal = 'question' | 'album' | 'voice' | 'mood' | 'milestones' | 'bucket' | 'datenight' | 'settings' | null;
 
 const HUB_ITEMS: { key: HubModal; emoji: string; title: string; body: string }[] = [
-  { key: 'question', emoji: '💬', title: 'Daily question', body: 'Answer together, reveal together' },
-  { key: 'album', emoji: '📸', title: 'Photo album & memories', body: 'Your shared timeline' },
-  { key: 'voice', emoji: '🎙️', title: 'Voice notes', body: 'Record a little hello' },
-  { key: 'mood', emoji: '🌤️', title: 'Mood check-ins', body: 'Quick emoji each day' },
-  { key: 'milestones', emoji: '🏆', title: 'Milestones', body: 'Anniversaries & days together' },
-  { key: 'bucket', emoji: '🪣', title: 'Bucket list', body: 'Plans to check off together' },
-  { key: 'datenight', emoji: '🎬', title: 'Date night planner', body: 'Ideas, movies & playlists' },
-  { key: 'settings', emoji: '⚙️', title: 'Settings & demo', body: 'Profiles, link status, reset' },
+  { key: 'question', emoji: '💬', title: 'Daily question', body: 'Answer separately, reveal together.' },
+  { key: 'album', emoji: '📸', title: 'Photo album & memories', body: 'Keep the moments you want to remember.' },
+  { key: 'voice', emoji: '🎙️', title: 'Voice notes', body: 'A little hello they can replay.' },
+  { key: 'mood', emoji: '🌤️', title: 'Mood check-ins', body: 'Tell each other how today feels.' },
+  { key: 'milestones', emoji: '🏆', title: 'Milestones', body: 'Celebrate your dates and days together.' },
+  { key: 'bucket', emoji: '🪣', title: 'Bucket list', body: 'Make plans, big and small.' },
+  { key: 'datenight', emoji: '🎬', title: 'Date night planner', body: 'Make a night of it, even from afar.' },
+  { key: 'settings', emoji: '⚙️', title: 'Settings & demo', body: 'Edit profiles and try partner linking.' },
 ];
 
 export function UsScreen() {
   const { colors } = useTheme();
   const [active, setActive] = useState<HubModal>(null);
+  const { width } = useWindowDimensions();
+  const wide = width >= 880;
 
   return (
     <Screen scroll>
       <PersonaSwitcher />
-      <SectionHeader title="Our little world" />
-      {HUB_ITEMS.map((item) => (
-        <Card key={item.key} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setActive(item.key); }}>
-          <View style={styles.hubRow}>
-            <Text style={styles.hubEmoji}>{item.emoji}</Text>
-            <View style={{ flex: 1, marginLeft: spacing.md }}>
-              <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
-              <Text style={[styles.muted, { color: colors.textMuted }]}>{item.body}</Text>
+      <Text style={[styles.overline, { color: colors.textMuted, marginTop: spacing.lg }]}>Your space</Text>
+      <Text style={[styles.title, { color: colors.text }]}>Our little world</Text>
+      <Text style={[styles.subtitle, { color: colors.textMuted }]}>
+        A place for the memories you've made and the things you're dreaming up.
+      </Text>
+
+      <View style={[styles.grid, wide ? { flexDirection: 'row', flexWrap: 'wrap', gap: spacing.md } : null]}>
+        {HUB_ITEMS.map((item) => (
+          <Card
+            key={item.key}
+            onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light); setActive(item.key); }}
+            style={[wide ? { width: '48%', flexGrow: 1 } : null, styles.gridCard]}
+          >
+            <View style={styles.hubRow}>
+              <View style={[styles.hubIcon, { backgroundColor: colors.blush }]}>
+                <Text style={styles.hubEmoji}>{item.emoji}</Text>
+              </View>
+              <View style={{ flex: 1, marginLeft: spacing.md }}>
+                <Text style={[styles.title, { color: colors.text }]}>{item.title}</Text>
+                <Text style={[styles.muted, { color: colors.textMuted }]}>{item.body}</Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
             </View>
-            <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
-          </View>
-        </Card>
-      ))}
+          </Card>
+        ))}
+      </View>
 
       <DailyQuestionModal visible={active === 'question'} onClose={() => setActive(null)} />
       <AlbumModal visible={active === 'album'} onClose={() => setActive(null)} />
@@ -425,8 +440,13 @@ function SettingsModal({ visible, onClose }: { visible: boolean; onClose: () => 
 }
 
 const styles = StyleSheet.create({
+  overline: { ...type.overline },
+  subtitle: { ...type.body, marginTop: spacing.xs },
+  grid: { marginTop: spacing.xl },
+  gridCard: { marginBottom: spacing.md },
   hubRow: { flexDirection: 'row', alignItems: 'center' },
-  hubEmoji: { fontSize: 28 },
+  hubIcon: { width: 44, height: 44, borderRadius: radius.sm, alignItems: 'center', justifyContent: 'center' },
+  hubEmoji: { fontSize: 22 },
   title: { ...type.heading },
   muted: { ...type.caption },
   question: { ...type.title, marginBottom: spacing.md },

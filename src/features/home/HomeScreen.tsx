@@ -1,20 +1,17 @@
 import { useRef, useState } from 'react';
-import { Animated, Modal, Pressable, StyleSheet, Text, View } from 'react-native';
+import { Animated, Modal, Pressable, StyleSheet, Text, useWindowDimensions, View } from 'react-native';
 import * as Haptics from 'expo-haptics';
-import { Ionicons } from '@expo/vector-icons';
 import { useNavigation } from '@react-navigation/native';
 import { BottomTabNavigationProp } from '@react-navigation/bottom-tabs';
+import { DateTime } from 'luxon';
 import { Screen } from '../../components/ui/Screen';
 import { Card } from '../../components/ui/Card';
-import { PersonaSwitcher } from '../../components/ui/PersonaSwitcher';
-import { Avatar } from '../../components/ui/Avatar';
-import { SectionHeader } from '../../components/ui/SectionHeader';
 import { PrimaryButton, GhostButton } from '../../components/ui/Buttons';
 import { TextField } from '../../components/ui/TextField';
 import { useAppStore } from '../../store/useAppStore';
 import { useTheme } from '../../theme/useTheme';
 import { radius, spacing, type } from '../../theme/tokens';
-import { AFFECTIONS } from '../../domain/models';
+import { AffectionKind, AFFECTIONS } from '../../domain/models';
 import { clock, countdownTo, friendlyDate, isProbablyAsleep, shortZone } from '../../services/time';
 
 type RootTabParamList = {
@@ -27,12 +24,13 @@ type RootTabParamList = {
 
 export function HomeScreen() {
   const { colors } = useTheme();
+  const { width } = useWindowDimensions();
+  const wide = width >= 880;
   const navigation = useNavigation<BottomTabNavigationProp<RootTabParamList>>();
   const nowIso = new Date().toISOString();
 
   const profiles = useAppStore((s) => s.profiles);
   const connections = useAppStore((s) => s.connections);
-  const presences = useAppStore((s) => s.presences);
   const countdowns = useAppStore((s) => s.countdowns);
   const questions = useAppStore((s) => s.questions);
   const missYou = useAppStore((s) => s.missYou);
@@ -44,9 +42,7 @@ export function HomeScreen() {
   const me = profiles.find((p) => p.id === 'me');
   const partner = profiles.find((p) => p.id === 'partner');
   const connected = connections[0]?.status === 'accepted';
-  const partnerPresence = presences.find((p) => p.userId === 'partner');
   const partnerOnline = partner ? !isProbablyAsleep(nowIso, partner.timeZone) : false;
-  const partnerAsleep = partner ? isProbablyAsleep(nowIso, partner.timeZone) : false;
   const countdown = countdowns[0];
   const cd = countdown ? countdownTo(countdown.targetAt) : null;
   const missYouMeter = missYou.find((m) => m.userId === 'partner');
@@ -57,12 +53,14 @@ export function HomeScreen() {
   const [cdTitle, setCdTitle] = useState('Next visit');
   const [cdDays, setCdDays] = useState('14');
 
+  const dateLabel = DateTime.now().setZone(me?.timeZone ?? 'America/New_York').toFormat('EEEE, MMMM d').toUpperCase();
+
   const buzz = (style: Haptics.ImpactFeedbackStyle = Haptics.ImpactFeedbackStyle.Medium) =>
     Haptics.impactAsync(style);
 
   const openCountdown = () => {
     setCdTitle(countdown?.title ?? 'Next visit');
-    setCdDays(countdown ? String(Math.max(1, Math.ceil(cd?.totalMs ?? 0 / 86_400_000))) : '14');
+    setCdDays(countdown ? String(Math.max(1, Math.ceil((cd?.totalMs ?? 0) / 86_400_000))) : '14');
     setCountdownModal(true);
   };
 
@@ -72,108 +70,97 @@ export function HomeScreen() {
     setCountdownModal(false);
   };
 
-  const todayMe = me ? clock(nowIso, me.timeZone) : '--';
-  const todayPartner = partner ? clock(nowIso, partner.timeZone) : '--';
-
   return (
     <Screen scroll>
-      <PersonaSwitcher />
-
-      {/* Connection status */}
-      <Card style={{ marginTop: spacing.lg }}>
-        <View style={styles.statusRow}>
-          <View style={{ flex: 1 }}>
-            <Text style={[styles.cardTitle, { color: colors.text }]}>
-              {connected ? `Connected to ${partner?.name ?? 'your partner'}` : 'Not connected yet'}
-            </Text>
-            <Text style={[styles.muted, { color: colors.textMuted }]}>
-              {connected
-                ? `${partner?.name ?? 'Partner'} is ${partnerOnline ? 'online' : 'offline'} · last active ${friendlyDate(partnerPresence?.lastActiveAt ?? nowIso, me?.timeZone ?? 'UTC')}`
-                : 'Find your partner in the Onboarding flow'}
-            </Text>
-          </View>
-          {partner && <Avatar name={partner.name} size={48} online={partnerOnline} />}
+      {/* Greeting */}
+      <View style={[styles.greetingRow, !wide && { flexDirection: 'column', alignItems: 'flex-start' }]}>
+        <View style={{ flex: 1 }}>
+          <Text style={[styles.overline, { color: colors.textMuted }]}>{dateLabel}</Text>
+          <Text style={[styles.display, { color: colors.text }]}>Hello, {me?.name ?? 'Alex'}.</Text>
+          <Text style={[styles.sub, { color: colors.textMuted }]}>A little closer, wherever you are.</Text>
         </View>
-      </Card>
-
-      {/* Countdown */}
-      <Card variant="accent" onPress={openCountdown}>
-        <View style={styles.rowBetween}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>{countdown?.title ?? 'Next visit'}</Text>
-          <Ionicons name="create-outline" size={18} color={colors.text} />
-        </View>
-        {cd ? (
-          <View style={styles.countdownRow}>
-            <TimeBlock value={cd.days} label="days" />
-            <TimeBlock value={cd.hours} label="hours" />
-            <TimeBlock value={cd.minutes} label="mins" />
-          </View>
-        ) : (
-          <Text style={[styles.muted, { color: colors.text }]}>No countdown yet — tap to add one.</Text>
-        )}
-        {countdown && (
-          <Text style={[styles.muted, { color: colors.text, marginTop: spacing.sm }]}>
-            {friendlyDate(countdown.targetAt, me?.timeZone ?? 'UTC')}
+        <View style={[styles.statusPill, { backgroundColor: colors.card, borderColor: colors.border }]}>
+          <View style={[styles.dot, { backgroundColor: partnerOnline ? colors.success : colors.textMuted }]} />
+          <Text style={[styles.statusText, { color: colors.text }]}>
+            {connected ? `${partner?.name ?? 'Maya'} is ${partnerOnline ? 'online' : 'offline'}.` : 'Not connected yet.'}
           </Text>
-        )}
-      </Card>
-
-      {/* Time-zone clocks */}
-      <SectionHeader title="Both of us, right now" />
-      <Card>
-        <ClockRow name={me?.name ?? 'Me'} time={todayMe} zone={me ? shortZone(me.timeZone) : ''} awake />
-        <View style={[styles.divider, { backgroundColor: colors.border }]} />
-        <ClockRow
-          name={partner?.name ?? 'Partner'}
-          time={todayPartner}
-          zone={partner ? shortZone(partner.timeZone) : ''}
-          awake={!partnerAsleep}
-          asleepHint={partnerAsleep ? "they're probably asleep 🌙" : undefined}
-        />
-      </Card>
-
-      {/* Quick notes */}
-      <SectionHeader title="Little hellos" />
-      <View style={styles.row}>
-        <GhostButton title="☀️ Good morning" onPress={() => { buzz(Haptics.ImpactFeedbackStyle.Light); sendQuickNote('morning'); }} style={{ flex: 1, marginRight: spacing.sm }} />
-        <GhostButton title="🌙 Good night" onPress={() => { buzz(Haptics.ImpactFeedbackStyle.Light); sendQuickNote('night'); }} style={{ flex: 1 }} />
+        </View>
       </View>
 
-      {/* Affections */}
-      <SectionHeader title="Love & kisses" />
-      <View style={styles.affectionRow}>
-        {AFFECTIONS.map((a) => (
-          <AffectionButton
-            key={a.kind}
-            emoji={a.emoji}
-            label={a.label}
-            onPress={() => {
-              buzz();
-              sendAffection(a.kind);
-            }}
-          />
-        ))}
+      {/* Hero countdown */}
+      <Pressable onPress={openCountdown}>
+        <View style={[styles.hero, { backgroundColor: colors.hero }]}>
+          <Text style={[styles.heroOverline, { color: 'rgba(255,255,255,0.65)' }]}>Next reunion</Text>
+          <Text style={[styles.heroTitle, { color: colors.heroText }]}>Until we're together again</Text>
+          {cd ? (
+            <View style={styles.countdownRow}>
+              <CountBox value={cd.days} label="days" />
+              <CountBox value={cd.hours} label="hours" />
+              <CountBox value={cd.minutes} label="mins" />
+            </View>
+          ) : (
+            <Text style={{ color: colors.heroText }}>No countdown yet — tap to add one.</Text>
+          )}
+          <View style={styles.heroFooter}>
+            <Text style={[styles.heroFooterText, { color: 'rgba(255,255,255,0.7)' }]}>
+              {countdown ? friendlyDate(countdown.targetAt, me?.timeZone ?? 'UTC') : 'Set a date'}
+            </Text>
+            <Text style={[styles.heroEdit, { color: colors.heroText }]}>Edit countdown</Text>
+          </View>
+        </View>
+      </Pressable>
+
+      {/* Middle row */}
+      <View style={[styles.row, wide ? { flexDirection: 'row', gap: spacing.lg } : null]}>
+        <Card style={[wide ? { flex: 1 } : null, styles.noMargin]}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Right now, for both of us</Text>
+          <Text style={[styles.muted, { color: colors.textMuted }]}>Two time zones, same sky.</Text>
+          <View style={styles.clockList}>
+            <ClockRow name={`${me?.name ?? 'Alex'} (you)`} time={me ? clock(nowIso, me.timeZone) : '--'} zone={me ? shortZone(me.timeZone) : ''} awake />
+            <View style={[styles.divider, { backgroundColor: colors.border }]} />
+            <ClockRow
+              name={partner?.name ?? 'Maya'}
+              time={partner ? clock(nowIso, partner.timeZone) : '--'}
+              zone={partner ? shortZone(partner.timeZone) : ''}
+              awake={!partnerAsleep(partner)}
+            />
+          </View>
+        </Card>
+
+        <Card style={[wide ? { flex: 1 } : null, styles.noMargin]}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Send a little love</Text>
+          <Text style={[styles.muted, { color: colors.textMuted }]}>Small gestures go a long way.</Text>
+          <View style={styles.affectionRow}>
+            {AFFECTIONS.map((a) => (
+              <AffectionButton key={a.kind} kind={a.kind} label={a.label} onPress={() => { buzz(); sendAffection(a.kind); }} />
+            ))}
+          </View>
+          <View style={[styles.row, { marginTop: spacing.md }]}>
+            <GhostButton title="☀️ Good morning" onPress={() => { buzz(Haptics.ImpactFeedbackStyle.Light); sendQuickNote('morning'); }} style={{ flex: 1, marginRight: spacing.sm }} />
+            <GhostButton title="🌙 Good night" onPress={() => { buzz(Haptics.ImpactFeedbackStyle.Light); sendQuickNote('night'); }} style={{ flex: 1 }} />
+          </View>
+        </Card>
       </View>
 
-      {/* Miss-you meter */}
-      <SectionHeader title="Miss-you meter" />
-      <Card onPress={() => { buzz(Haptics.ImpactFeedbackStyle.Light); nudgeMissYou(); }}>
-        <View style={styles.rowBetween}>
-          <Text style={[styles.cardTitle, { color: colors.text }]}>
-            🫶 {partner?.name ?? 'Partner'} misses you: {missYouMeter?.count ?? 0}
+      {/* Bottom row */}
+      <View style={[styles.row, wide ? { flexDirection: 'row', gap: spacing.lg } : null]}>
+        <Card style={[wide ? { flex: 1 } : null, styles.noMargin]} onPress={() => navigation.navigate('Us')}>
+          <Text style={[styles.overline, { color: colors.roseDeep }]}>Today's question</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>{todayQuestion?.text}</Text>
+          <Text style={[styles.muted, { color: colors.textMuted, marginTop: spacing.xs }]}>
+            {questionDone ? 'You both replied — reveal it in Us.' : 'Answers unlock when you\u2019ve both replied.'}
           </Text>
-          <Text style={[styles.muted, { color: colors.roseDeep }]}>tap to nudge</Text>
-        </View>
-      </Card>
+          <Text style={[styles.link, { color: colors.roseDeep, marginTop: spacing.sm }]}>Answer question →</Text>
+        </Card>
 
-      {/* Daily question teaser */}
-      <SectionHeader title="Daily question" />
-      <Card onPress={() => navigation.navigate('Us')}>
-        <Text style={[styles.cardTitle, { color: colors.text }]}>💬 {todayQuestion?.text}</Text>
-        <Text style={[styles.muted, { color: colors.textMuted, marginTop: spacing.xs }]}>
-          {questionDone ? 'Both of you answered — reveal it in the Us tab!' : `${todayQuestion?.answers.length ?? 0}/2 answered · answer in Us`}
-        </Text>
-      </Card>
+        <Card style={[wide ? { flex: 1 } : null, styles.noMargin]}>
+          <Text style={[styles.cardTitle, { color: colors.text }]}>Miss-you meter</Text>
+          <Text style={[styles.muted, { color: colors.textMuted, marginTop: spacing.xs }]}>
+            {partner?.name ?? 'Maya'} sent {missYouMeter?.count ?? 0} nudges. You can send one back.
+          </Text>
+          <PrimaryButton title="🫶 Send a nudge" onPress={() => { buzz(Haptics.ImpactFeedbackStyle.Light); nudgeMissYou(); }} style={{ marginTop: spacing.md }} />
+        </Card>
+      </View>
 
       {/* Countdown editor modal */}
       <Modal visible={countdownModal} transparent animationType="fade">
@@ -191,48 +178,51 @@ export function HomeScreen() {
   );
 }
 
-function TimeBlock({ value, label }: { value: number; label: string }) {
-  const { colors } = useTheme();
+function partnerAsleep(partner?: { timeZone: string }) {
+  return partner ? isProbablyAsleep(new Date().toISOString(), partner.timeZone) : false;
+}
+
+function CountBox({ value, label }: { value: number; label: string }) {
   return (
-    <View style={styles.timeBlock}>
-      <Text style={[styles.timeValue, { color: colors.text }]}>{String(value).padStart(2, '0')}</Text>
-      <Text style={[styles.timeLabel, { color: colors.textMuted }]}>{label}</Text>
+    <View style={styles.countBox}>
+      <Text style={styles.countValue}>{String(value).padStart(2, '0')}</Text>
+      <Text style={styles.countLabel}>{label}</Text>
     </View>
   );
 }
 
-function ClockRow({ name, time, zone, awake, asleepHint }: { name: string; time: string; zone: string; awake: boolean; asleepHint?: string }) {
+function ClockRow({ name, time, zone, awake }: { name: string; time: string; zone: string; awake: boolean }) {
   const { colors } = useTheme();
   return (
-    <View style={styles.rowBetween}>
-      <View>
-        <Text style={[styles.cardTitle, { color: colors.text }]}>{name}</Text>
-        <Text style={[styles.muted, { color: colors.textMuted }]}>
-          {zone} {asleepHint ? `· ${asleepHint}` : ''}
-        </Text>
+    <View style={styles.clockRow}>
+      <View style={{ flex: 1 }}>
+        <Text style={[styles.clockName, { color: colors.text }]}>{name}</Text>
+        <Text style={[styles.muted, { color: colors.textMuted }]}>{zone}</Text>
       </View>
       <View style={{ alignItems: 'flex-end' }}>
-        <Text style={[styles.clockText, { color: awake ? colors.text : colors.asleep }]}>{time}</Text>
+        <Text style={[styles.clockTime, { color: awake ? colors.text : colors.asleep }]}>{time}</Text>
+        <Text style={{ color: colors.textMuted }}>{awake ? '☀️' : '🌙'}</Text>
       </View>
     </View>
   );
 }
 
-function AffectionButton({ emoji, label, onPress }: { emoji: string; label: string; onPress: () => void }) {
+function AffectionButton({ kind, label, onPress }: { kind: AffectionKind; label: string; onPress: () => void }) {
   const { colors } = useTheme();
   const scale = useRef(new Animated.Value(1)).current;
+  const emoji = AFFECTIONS.find((a) => a.kind === kind)?.emoji ?? '💜';
   return (
     <Pressable
       onPress={() => {
         Animated.sequence([
-          Animated.spring(scale, { toValue: 1.25, useNativeDriver: true, speed: 40 }),
+          Animated.spring(scale, { toValue: 1.2, useNativeDriver: true, speed: 40 }),
           Animated.spring(scale, { toValue: 1, useNativeDriver: true, speed: 20 }),
         ]).start();
         onPress();
       }}
       style={styles.affectionButton}
     >
-      <Animated.View style={[styles.affectionInner, { backgroundColor: colors.card, borderColor: colors.border, transform: [{ scale }] }]}>
+      <Animated.View style={[styles.affectionInner, { backgroundColor: colors.blush, transform: [{ scale }] }]}>
         <Text style={styles.affectionEmoji}>{emoji}</Text>
         <Text style={[styles.affectionLabel, { color: colors.text }]}>{label}</Text>
       </Animated.View>
@@ -241,28 +231,38 @@ function AffectionButton({ emoji, label, onPress }: { emoji: string; label: stri
 }
 
 const styles = StyleSheet.create({
-  statusRow: { flexDirection: 'row', alignItems: 'center' },
-  rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
-  row: { flexDirection: 'row', alignItems: 'center' },
-  cardTitle: { ...type.heading },
+  overline: { ...type.overline, marginBottom: spacing.xs },
+  display: { ...type.display, marginBottom: spacing.xs },
+  sub: { ...type.body },
+  greetingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg, marginBottom: spacing.xl, gap: spacing.lg },
+  statusPill: { flexDirection: 'row', alignItems: 'center', borderRadius: radius.pill, borderWidth: 1, paddingHorizontal: spacing.md, paddingVertical: spacing.sm, gap: spacing.sm },
+  dot: { width: 8, height: 8, borderRadius: 4 },
+  statusText: { ...type.caption, fontWeight: '700' },
+  hero: { borderRadius: radius.lg, padding: spacing.xl, marginBottom: spacing.lg },
+  heroOverline: { ...type.overline, marginBottom: spacing.sm },
+  heroTitle: { ...type.title, marginBottom: spacing.lg },
+  countdownRow: { flexDirection: 'row', gap: spacing.md },
+  countBox: { backgroundColor: '#FFFFFF', borderRadius: radius.md, paddingHorizontal: spacing.xl, paddingVertical: spacing.lg, alignItems: 'center', minWidth: 96 },
+  countValue: { fontSize: 30, fontWeight: '800', color: '#2B2140' },
+  countLabel: { ...type.overline, color: '#6E6880', marginTop: 2 },
+  heroFooter: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: spacing.lg },
+  heroFooterText: { ...type.caption },
+  heroEdit: { ...type.caption, fontWeight: '700', textDecorationLine: 'underline' },
+  row: { flexDirection: 'column' },
+  noMargin: { marginBottom: spacing.lg },
+  cardTitle: { ...type.heading, marginBottom: spacing.xs },
   muted: { ...type.caption },
+  link: { ...type.caption, fontWeight: '700' },
+  clockList: { marginTop: spacing.md },
+  clockRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  clockName: { ...type.body, fontWeight: '700' },
+  clockTime: { fontSize: 24, fontWeight: '700' },
   divider: { height: 1, marginVertical: spacing.md },
-  countdownRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
-  timeBlock: { alignItems: 'center' },
-  timeValue: { ...type.display },
-  timeLabel: { ...type.caption, marginTop: 2 },
-  clockText: { fontSize: 24, fontWeight: '700' },
-  affectionRow: { flexDirection: 'row', gap: spacing.md },
+  affectionRow: { flexDirection: 'row', gap: spacing.md, marginTop: spacing.md },
   affectionButton: { flex: 1 },
-  affectionInner: {
-    borderRadius: radius.md,
-    borderWidth: 1,
-    paddingVertical: spacing.lg,
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  affectionEmoji: { fontSize: 32 },
-  affectionLabel: { ...type.caption, marginTop: spacing.xs, fontWeight: '600', textAlign: 'center' },
+  affectionInner: { borderRadius: radius.md, paddingVertical: spacing.lg, alignItems: 'center', justifyContent: 'center' },
+  affectionEmoji: { fontSize: 26 },
+  affectionLabel: { ...type.caption, marginTop: spacing.xs, fontWeight: '700', textAlign: 'center' },
   modalBackdrop: { flex: 1, justifyContent: 'center', padding: spacing.xl },
   modalCard: { borderRadius: radius.lg, padding: spacing.xl },
 });

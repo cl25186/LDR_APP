@@ -25,11 +25,15 @@ import {
 type Segment = 'schedule' | 'availability' | 'flights';
 
 export function PlanScreen() {
+  const { colors } = useTheme();
   const [segment, setSegment] = useState<Segment>('schedule');
 
   return (
     <Screen scroll>
       <PersonaSwitcher />
+      <Text style={[styles.overline, { color: colors.textMuted, marginTop: spacing.lg }]}>Your space</Text>
+      <Text style={[styles.title, { color: colors.text }]}>Time together</Text>
+      <Text style={[styles.subtitle, { color: colors.textMuted }]}>Schedules, availability, and the next flight.</Text>
       <View style={styles.segmentRow}>
         {(['schedule', 'availability', 'flights'] as Segment[]).map((s) => (
           <Pill
@@ -61,7 +65,12 @@ function ScheduleSection() {
 
   return (
     <View>
-      <SectionHeader title={`${person?.name ?? 'My'} weekly schedule`} />
+      <Text style={[styles.cardTitle, { color: colors.text, marginTop: spacing.xl }]}>
+        {person?.name ?? 'My'} weekly schedule
+      </Text>
+      <Text style={[styles.muted, { color: colors.textMuted, marginBottom: spacing.md }]}>
+        Repeating blocks in {person?.timeZone ?? 'local'} time.
+      </Text>
       {mine.length === 0 ? (
         <Card>
           <Text style={[styles.muted, { color: colors.textMuted }]}>No schedule yet — add work, classes, sleep, or commitments.</Text>
@@ -70,28 +79,21 @@ function ScheduleSection() {
         mine.map((b) => (
           <Card key={b.id}>
             <View style={styles.rowBetween}>
-              <View style={{ flex: 1 }}>
-                <Text style={[styles.title, { color: colors.text }]}>
-                  {b.label} · {SCHEDULE_CATEGORIES.find((c) => c.key === b.category)?.label}
-                </Text>
+              <Ionicons name="time-outline" size={18} color={colors.roseDeep} />
+              <View style={{ flex: 1, marginLeft: spacing.md }}>
+                <Text style={[styles.title, { color: colors.text }]}>{b.label}</Text>
                 <Text style={[styles.muted, { color: colors.textMuted }]}>
-                  {dayLabel(b.dayOfWeek)} · {minutesToClock(b.startMinute)} – {minutesToClock(b.endMinute)}
+                  {dayLabel(b.dayOfWeek)} · {minutesToClock(b.startMinute)} – {minutesToClock(b.endMinute)} · {SCHEDULE_CATEGORIES.find((c) => c.key === b.category)?.label}
                 </Text>
               </View>
-              <Ionicons
-                name="trash-outline"
-                size={18}
-                color={colors.textMuted}
-                onPress={() => {
-                  Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-                  deleteBlock(b.id);
-                }}
-              />
+              <Text style={[styles.deleteLink, { color: colors.textMuted }]} onPress={() => { Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium); deleteBlock(b.id); }}>
+                Delete
+              </Text>
             </View>
           </Card>
         ))
       )}
-      <PrimaryButton title="+ Add schedule block" onPress={() => setModal(true)} />
+      <PrimaryButton title="+ Add block" onPress={() => setModal(true)} style={{ marginTop: spacing.sm }} />
       <ScheduleBlockModal visible={modal} onClose={() => setModal(false)} onSubmit={(block) => { addBlock(block); setModal(false); }} />
     </View>
   );
@@ -338,14 +340,18 @@ function FlightModal({
 }
 
 const styles = StyleSheet.create({
+  overline: { ...type.overline },
+  subtitle: { ...type.body, marginTop: spacing.xs },
+  title: { ...type.title, marginTop: spacing.xs },
+  cardTitle: { ...type.heading },
   segmentRow: { flexDirection: 'row', flexWrap: 'wrap', marginTop: spacing.lg },
   rowBetween: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   wrapRow: { flexDirection: 'row', flexWrap: 'wrap', marginBottom: spacing.sm },
-  title: { ...type.heading },
   muted: { ...type.caption, marginTop: 2 },
   status: { ...type.body, fontWeight: '700' },
   divider: { height: 1, marginVertical: spacing.md },
   emoji: { fontSize: 22 },
+  deleteLink: { ...type.caption, fontWeight: '700', textDecorationLine: 'underline' },
   backdrop: { flex: 1, justifyContent: 'center', padding: spacing.xl },
   modal: { borderRadius: radius.lg, padding: spacing.xl },
 });

@@ -1,5 +1,5 @@
 import React from 'react';
-import { ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
+import { Platform, ScrollView, StyleSheet, View, ViewStyle } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useTheme } from '../../theme/useTheme';
 import { spacing } from '../../theme/tokens';
@@ -9,15 +9,25 @@ interface Props {
   scroll?: boolean;
   padded?: boolean;
   style?: ViewStyle;
+  maxWidth?: number;
 }
 
-export function Screen({ children, scroll = false, padded = true, style }: Props) {
+export function Screen({ children, scroll = false, padded = true, style, maxWidth = 960 }: Props) {
   const { colors } = useTheme();
   const content = (
-    <View style={[styles.inner, padded && { paddingHorizontal: spacing.lg }, style]}>{children}</View>
+    <View
+      style={[
+        styles.inner,
+        padded && { paddingHorizontal: spacing.lg },
+        Platform.OS === 'web' && { width: '100%', maxWidth, alignSelf: 'center' },
+        style,
+      ]}
+    >
+      {children}
+    </View>
   );
   return (
-    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={['top', 'left', 'right']}>
+    <SafeAreaView style={[styles.safe, { backgroundColor: colors.background }]} edges={Platform.OS === 'web' ? [] : ['top', 'left', 'right']}>
       {scroll ? (
         <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: spacing.xxl }}>
           {content}
