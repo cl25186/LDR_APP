@@ -1,0 +1,53 @@
+{
+  "expo": {
+    "name": "Tether",
+    "slug": "tether",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "automatic",
+    "ios": {
+      "supportsTablet": true,
+      "infoPlist": {
+        "NSLocationWhenInUseUsageDescription": "Tether shows your city on the shared map so you can feel close.",
+        "NSMicrophoneUsageDescription": "Tether uses the microphone for voice notes between you and your partner.",
+        "NSPhotoLibraryUsageDescription": "Tether lets you add photos to your shared wall and album."
+      }
+    },
+    "android": {
+      "adaptiveIcon": {
+        "backgroundColor": "#FAF6F4",
+        "foregroundImage": "./assets/android-icon-foreground.png",
+        "backgroundImage": "./assets/android-icon-background.png",
+        "monochromeImage": "./assets/android-icon-monochrome.png"
+      },
+      "predictiveBackGestureEnabled": false,
+      "permissions": [
+        "ACCESS_COARSE_LOCATION",
+        "ACCESS_FINE_LOCATION",
+        "RECORD_AUDIO"
+      ]
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      "expo-image",
+      "expo-audio",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Tether shows your city on the shared map so you can feel close."
+        }
+      ],
+      [
+        "expo-image-picker",
+        {
+          "photosPermission": "Tether lets you add photos to your shared wall and album."
+        }
+      ],
+      "expo-font",
+      "expo-asset"
+    ]
+  }
+}
